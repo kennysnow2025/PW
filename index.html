@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>密码生成器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .password-display {
+            background: #f5f7fa;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            padding: 20px;
+            font-size: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            word-break: break-all;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+        
+        .control-item { 
+            margin-bottom: 24px; 
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #e1e8ed;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #764ba2;
+            transform: scale(1.1);
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .length-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+            min-width: 40px;
+            text-align: center;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+        
+        .checkbox-item label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: normal;
+            color: #555;
+        }
+        
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        .btn-generate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-copy {
+            background: #f5f7fa;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        .btn-copy:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s;
+            z-index: 1000;
+            font-size: 14px;
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .toast.error { 
+            background: #e74c3c; 
+        }
+        
+        @media (max-width: 600px) {
+            .card { padding: 24px; }
+            h1 { font-size: 24px; }
+            .password-display { font-size: 16px; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔐 密码生成器</h1>
+        
+        <div class="password-display" id="passwordDisplay">点击下方按钮生成密码</div>
+        
+        <div class="control-item">
+            <label>密码长度：<span class="length-value" id="lengthValue">16</span></label>
+            <div class="slider-container">
+                <input type="range" id="lengthSlider" min="4" max="64" value="16">
+            </div>
+        </div>
+        
+        <div class="control-item">
+            <label>包含字符类型：</label>
+            <div class="checkbox-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeUppercase" checked>
+                    <label for="includeUppercase">大写字母 (A-Z)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeLowercase" checked>
+                    <label for="includeLowercase">小写字母 (a-z)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeNumbers" checked>
+                    <label for="includeNumbers">数字 (0-9)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeSymbols" checked>
+                    <label for="includeSymbols">符号 (!@#$%^&*)</label>
+                </div>
+            </div>
+        </div>
+        
+        <button class="btn-generate" id="generateBtn">生成</button>
+        <button class="btn-copy" id="copyBtn">复制</button>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        // 获取DOM元素
+        const passwordDisplay = document.getElementById('passwordDisplay');
+        const lengthSlider = document.getElementById('lengthSlider');
+        const lengthValue = document.getElementById('lengthValue');
+        const generateBtn = document.getElementById('generateBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const toast = document.getElementById('toast');
+        const includeUppercase = document.getElementById('includeUppercase');
+        const includeLowercase = document.getElementById('includeLowercase');
+        const includeNumbers = document.getElementById('includeNumbers');
+        const includeSymbols = document.getElementById('includeSymbols');
+        
+        // 字符集定义
+        const UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';
+        const NUMBERS = '0123456789';
+        const SYMBOLS = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+        
+        // 实时更新长度显示
+        lengthSlider.addEventListener('input', function() {
+            lengthValue.textContent = this.value;
+        });
+        
+        // 生成密码函数
+        function generatePassword() {
+            // 检查是否至少选中了一个复选框
+            if (!includeUppercase.checked && 
+                !includeLowercase.checked && 
+                !includeNumbers.checked && 
+                !includeSymbols.checked) {
+                showToast('请至少选择一种字符类型！', true);
+                return '';
+            }
+            
+            // 根据选中的复选框组合字符集
+            let charset = '';
+            if (includeUppercase.checked) charset += UPPERCASE;
+            if (includeLowercase.checked) charset += LOWERCASE;
+            if (includeNumbers.checked) charset += NUMBERS;
+            if (includeSymbols.checked) charset += SYMBOLS;
+            
+            // 根据长度生成密码
+            const length = parseInt(lengthSlider.value);
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                const randomIndex = Math.floor(Math.random() * charset.length);
+                password += charset[randomIndex];
+            }
+            
+            return password;
+        }
+        
+        // 显示密码
+        function displayPassword(password) {
+            passwordDisplay.textContent = password;
+        }
+        
+        // 显示提示消息
+        function showToast(message, isError = false) {
+            toast.textContent = message;
+            toast.className = 'toast show' + (isError ? ' error' : '');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // 复制到剪贴板
+        async function copyToClipboard() {
+            const password = passwordDisplay.textContent.trim();
+            
+            // 检查是否有有效密码
+            if (!password || password === '点击下方按钮生成密码') {
+                showToast('请先生成密码！', true);
+                return;
+            }
+            
+            try {
+                await navigator.clipboard.writeText(password);
+                showToast('复制成功');
+            } catch (err) {
+                // 降级方案：使用传统的复制方法
+                const textArea = document.createElement('textarea');
+                textArea.value = password;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('复制成功');
+                } catch (err) {
+                    showToast('复制失败，请手动复制', true);
+                } finally {
+                    document.body.removeChild(textArea);
+                }
+            }
+        }
+        
+        // 绑定事件
+        generateBtn.addEventListener('click', function() {
+            const password = generatePassword();
+            if (password) {
+                displayPassword(password);
+            }
+        });
+        
+        copyBtn.addEventListener('click', copyToClipboard);
+    </script>
+</body>
+</html>
